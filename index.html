@@ -184,6 +184,91 @@
     line-height:1.6;
   }
   .footnote a{color:var(--amber);text-decoration:none;}
+
+  .numInput{
+    caret-color:transparent;
+  }
+  .numInput.active-field{
+    border-color:var(--amber);
+    box-shadow:0 0 0 1px var(--amber-dim);
+  }
+
+  .keypad{
+    position:fixed;
+    left:0; right:0; bottom:0;
+    transform:translateY(100%);
+    transition:transform .18s ease;
+    background:var(--panel-2);
+    border-top:1px solid var(--line);
+    z-index:50;
+    padding:10px 12px calc(10px + env(safe-area-inset-bottom));
+  }
+  .keypad.show{transform:translateY(0);}
+  .kpHeader{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding:2px 4px 10px;
+  }
+  .kpFieldName{
+    font-size:11px;
+    text-transform:uppercase;
+    letter-spacing:.08em;
+    color:var(--text-dim);
+    font-weight:600;
+  }
+  .kpClear{
+    background:none;
+    border:none;
+    color:var(--amber);
+    font-size:12.5px;
+    font-family:var(--sans);
+    font-weight:600;
+    padding:4px 6px;
+  }
+  .kpNav{
+    display:flex;
+    gap:8px;
+    margin-bottom:8px;
+  }
+  .kpBtn{
+    flex:1;
+    background:var(--panel);
+    border:1px solid var(--line);
+    color:var(--text);
+    padding:9px 8px;
+    border-radius:7px;
+    font-size:13.5px;
+    font-weight:600;
+    font-family:var(--sans);
+  }
+  .kpBtn.primary{
+    background:var(--amber);
+    border-color:var(--amber);
+    color:var(--bg);
+  }
+  .kpBtn:disabled{opacity:.35;}
+  .kpGrid{
+    display:grid;
+    grid-template-columns:repeat(3, 1fr);
+    gap:8px;
+  }
+  .kpKey{
+    background:var(--panel);
+    border:1px solid var(--line);
+    color:var(--text);
+    padding:16px 0;
+    border-radius:8px;
+    font-family:var(--mono);
+    font-size:22px;
+    font-weight:600;
+    -webkit-tap-highlight-color:transparent;
+    user-select:none;
+  }
+  .kpKey:active{
+    background:var(--amber-dim);
+  }
+  .kpKey.wide{font-size:18px;}
 </style>
 </head>
 <body>
@@ -205,16 +290,16 @@
 
   <div class="card">
     <label for="riskAmt">Фіксований ризик, $</label>
-    <input type="number" id="riskAmt" value="200" min="0" step="1">
+    <input type="text" inputmode="none" readonly class="numInput" id="riskAmt" value="200">
 
     <div class="row2">
       <div>
         <label for="entryPrice">Ціна входу</label>
-        <input type="number" id="entryPrice" step="any" placeholder="напр. 5820.25">
+        <input type="text" inputmode="none" readonly class="numInput" id="entryPrice" placeholder="напр. 5820.25">
       </div>
       <div>
         <label for="stopPrice">Ціна стопу</label>
-        <input type="number" id="stopPrice" step="any" placeholder="напр. 5815.00">
+        <input type="text" inputmode="none" readonly class="numInput" id="stopPrice" placeholder="напр. 5815.00">
       </div>
     </div>
 
@@ -233,6 +318,31 @@
   </div>
 
   <div class="footnote" id="footnote">Ліміти позицій турніру тут не враховуються — рахуй їх окремо.</div>
+</div>
+
+<div class="keypad" id="keypad">
+  <div class="kpHeader">
+    <span class="kpFieldName" id="kpFieldName">Поле</span>
+    <button type="button" class="kpClear" id="kpClear">Очистити</button>
+  </div>
+  <div class="kpNav">
+    <button type="button" class="kpBtn" id="kpPrev">‹ Попереднє</button>
+    <button type="button" class="kpBtn primary" id="kpNext">Наступне ›</button>
+  </div>
+  <div class="kpGrid">
+    <button type="button" class="kpKey" data-key="1">1</button>
+    <button type="button" class="kpKey" data-key="2">2</button>
+    <button type="button" class="kpKey" data-key="3">3</button>
+    <button type="button" class="kpKey" data-key="4">4</button>
+    <button type="button" class="kpKey" data-key="5">5</button>
+    <button type="button" class="kpKey" data-key="6">6</button>
+    <button type="button" class="kpKey" data-key="7">7</button>
+    <button type="button" class="kpKey" data-key="8">8</button>
+    <button type="button" class="kpKey" data-key="9">9</button>
+    <button type="button" class="kpKey" data-key=".">.</button>
+    <button type="button" class="kpKey" data-key="0">0</button>
+    <button type="button" class="kpKey wide" data-key="back">⌫</button>
+  </div>
 </div>
 
 <script>
@@ -272,9 +382,99 @@ const tabStocks = document.getElementById('tabStocks');
 const tickerLabel = document.getElementById('tickerLabel');
 const footnote = document.getElementById('footnote');
 
+function parseNum(v){
+  if(v === null || v === undefined) return NaN;
+  return parseFloat(String(v).replace(',', '.'));
+}
+
+function textInputs(){
+  return Array.from(document.querySelectorAll('.numInput'));
+}
+
+const keypad = document.getElementById('keypad');
+const kpFieldName = document.getElementById('kpFieldName');
+const kpClear = document.getElementById('kpClear');
+const kpPrev = document.getElementById('kpPrev');
+const kpNext = document.getElementById('kpNext');
+let activeInput = null;
+
+function fieldLabel(el){
+  const lab = el.closest('div').querySelector(':scope > label') ||
+              document.querySelector(`label[for="${el.id}"]`);
+  return lab ? lab.textContent : '';
+}
+
+function openKeypadFor(el){
+  document.querySelectorAll('.numInput.active-field').forEach(x=>x.classList.remove('active-field'));
+  activeInput = el;
+  el.classList.add('active-field');
+  kpFieldName.textContent = fieldLabel(el);
+  const list = textInputs();
+  const idx = list.indexOf(el);
+  kpPrev.disabled = idx <= 0;
+  kpNext.textContent = (idx === list.length - 1) ? 'Готово' : 'Наступне ›';
+  keypad.classList.add('show');
+}
+
+function closeKeypad(){
+  document.querySelectorAll('.numInput.active-field').forEach(x=>x.classList.remove('active-field'));
+  activeInput = null;
+  keypad.classList.remove('show');
+}
+
+function fireInput(el){
+  el.dispatchEvent(new Event('input', {bubbles:true}));
+}
+
+function moveTo(idxDelta){
+  const list = textInputs();
+  const idx = list.indexOf(activeInput);
+  const next = idx + idxDelta;
+  if(next >= 0 && next < list.length){
+    openKeypadFor(list[next]);
+  } else if(idxDelta > 0){
+    closeKeypad();
+  }
+}
+
+function bindKeypadTarget(el){
+  el.addEventListener('click', ()=>openKeypadFor(el));
+}
+textInputs().forEach(bindKeypadTarget);
+
+document.querySelectorAll('.kpKey').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    if(!activeInput) return;
+    const key = btn.dataset.key;
+    let v = activeInput.value || '';
+    if(key === 'back'){
+      v = v.slice(0, -1);
+    } else if(key === '.'){
+      if(!v.includes('.')) v += (v === '' ? '0.' : '.');
+    } else {
+      v += key;
+    }
+    activeInput.value = v;
+    fireInput(activeInput);
+  });
+});
+
+kpClear.addEventListener('click', ()=>{
+  if(!activeInput) return;
+  activeInput.value = '';
+  fireInput(activeInput);
+});
+kpNext.addEventListener('click', ()=> moveTo(1));
+kpPrev.addEventListener('click', ()=> moveTo(-1));
+
+document.addEventListener('click', (e)=>{
+  if(!keypad.contains(e.target) && !e.target.classList.contains('numInput')){
+    closeKeypad();
+  }
+});
+
 let mode = 'futures'; // 'futures' | 'stocks'
 let manualTick = 0.25, manualTickValue = 1.25;
-let stockTicker = '';
 let currentInstrument = "CME_MINI:MES1!";
 
 function renderInstrumentCard(){
@@ -296,11 +496,8 @@ function renderInstrumentCard(){
     renderSpecFutures();
   } else {
     instrumentCard.innerHTML = `
-      <label for="tickerInput">Тікер акції (довідково)</label>
-      <input type="text" id="tickerInput" placeholder="напр. QQQ, NVDA" value="${stockTicker}">
       <div class="spec"><span>Розрахунок</span><b>$ ризику / (вхід − стоп) на акцію</b></div>
     `;
-    document.getElementById('tickerInput').addEventListener('input', e=>{ stockTicker = e.target.value; });
   }
 }
 
@@ -315,16 +512,18 @@ function renderSpecFutures(){
       <div class="row2">
         <div>
           <label for="manTick">Крок ціни (тік)</label>
-          <input type="number" id="manTick" step="any" value="${manualTick}">
+          <input type="text" inputmode="none" readonly class="numInput" id="manTick" value="${manualTick}">
         </div>
         <div>
           <label for="manTickVal">Вартість тіка, $</label>
-          <input type="number" id="manTickVal" step="any" value="${manualTickValue}">
+          <input type="text" inputmode="none" readonly class="numInput" id="manTickVal" value="${manualTickValue}">
         </div>
       </div>
     `;
-    document.getElementById('manTick').addEventListener('input', e=>{manualTick=parseFloat(e.target.value)||0; calc();});
-    document.getElementById('manTickVal').addEventListener('input', e=>{manualTickValue=parseFloat(e.target.value)||0; calc();});
+    document.getElementById('manTick').addEventListener('input', e=>{manualTick=parseNum(e.target.value)||0; calc();});
+    document.getElementById('manTickVal').addEventListener('input', e=>{manualTickValue=parseNum(e.target.value)||0; calc();});
+    bindKeypadTarget(document.getElementById('manTick'));
+    bindKeypadTarget(document.getElementById('manTickVal'));
   } else {
     manualWarnEl.innerHTML = '';
     specBoxEl.innerHTML = `
@@ -336,9 +535,9 @@ function renderSpecFutures(){
 }
 
 function calc(){
-  const risk = parseFloat(riskAmt.value) || 0;
-  const entry = parseFloat(entryPrice.value);
-  const stop = parseFloat(stopPrice.value);
+  const risk = parseNum(riskAmt.value) || 0;
+  const entry = parseNum(entryPrice.value);
+  const stop = parseNum(stopPrice.value);
 
   if(mode === 'stocks'){
     contractsUnit.textContent = 'акцій';
