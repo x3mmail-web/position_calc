@@ -1,356 +1,418 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="uk">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<meta name="theme-color" content="#0a0a0a">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>Position Size</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Розмір позиції — ф'ючерси</title>
 <style>
-  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; }
-  html, body {
-    margin: 0; padding: 0;
-    height: 100%;
-    background: #0a0a0a;
-    color: #f5f5f5;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    overscroll-behavior: none;
-    -webkit-user-select: none;
-    user-select: none;
-    font-variant-numeric: tabular-nums;
-    touch-action: manipulation;
+  :root{
+    --bg:#0b0d10;
+    --panel:#12161b;
+    --panel-2:#171c22;
+    --line:#232a32;
+    --text:#e7ecf1;
+    --text-dim:#8b97a3;
+    --amber:#f0a848;
+    --amber-dim:#7a5a26;
+    --green:#5fbf8f;
+    --red:#e2665f;
+    --mono: "SF Mono", "Roboto Mono", "Courier New", monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
   }
-  body {
-    display: flex;
-    flex-direction: column;
-    padding: env(safe-area-inset-top) 12px env(safe-area-inset-bottom) 12px;
-    max-width: 500px;
-    margin: 0 auto;
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--text);
+    font-family:var(--sans);
+    padding:24px 16px 60px;
+    -webkit-font-smoothing:antialiased;
   }
-
-  .risk-row {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding: 10px 4px;
-    font-size: 13px;
-    color: #888;
+  .wrap{max-width:480px;margin:0 auto;}
+  .ticker{
+    font-family:var(--mono);
+    font-size:11px;
+    letter-spacing:.12em;
+    color:var(--amber);
+    text-transform:uppercase;
+    margin-bottom:6px;
+    display:flex;
+    align-items:center;
+    gap:8px;
   }
-  .risk-display {
-    background: #1a1a1a;
-    padding: 8px 14px;
-    border-radius: 8px;
-    font-size: 18px;
-    font-weight: 500;
-    color: #f5f5f5;
-    min-width: 110px;
-    text-align: right;
-    border: 1px solid #2a2a2a;
-    cursor: pointer;
+  .ticker::before{
+    content:"";
+    width:6px;height:6px;border-radius:50%;
+    background:var(--green);
+    box-shadow:0 0 6px var(--green);
   }
-  .risk-display.active {
-    border-color: #f59e0b;
-    background: #2a1f0a;
-    color: #fbbf24;
+  h1{
+    font-size:22px;
+    margin:0 0 20px;
+    font-weight:650;
+    letter-spacing:-.01em;
   }
-
-  .fields {
-    display: flex;
-    gap: 8px;
-    margin: 6px 0 10px;
+  .tabs{
+    display:flex;
+    gap:8px;
+    margin-bottom:14px;
   }
-  .field {
-    flex: 1;
-    padding: 12px 14px;
-    border-radius: 10px;
-    border: 2px solid #2a2a2a;
-    background: #141414;
-    cursor: pointer;
-    transition: border-color 0.1s, background 0.1s;
+  .tab{
+    flex:1;
+    background:var(--panel);
+    border:1px solid var(--line);
+    color:var(--text-dim);
+    padding:10px 12px;
+    border-radius:8px;
+    font-family:var(--sans);
+    font-size:13.5px;
+    font-weight:600;
+    letter-spacing:.02em;
+    cursor:pointer;
+    transition:all .15s;
   }
-  .field.active {
-    border-color: #3b82f6;
-    background: #0f1a2e;
+  .tab:hover{color:var(--text);}
+  .tab.active{
+    color:var(--bg);
+    background:var(--amber);
+    border-color:var(--amber);
   }
-  .field-label {
-    font-size: 11px;
-    color: #888;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
-    margin-bottom: 2px;
+  .card{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding:18px 18px 20px;
+    margin-bottom:14px;
   }
-  .field-value {
-    font-size: 26px;
-    font-weight: 500;
-    line-height: 1.1;
-    min-height: 32px;
-    color: #f5f5f5;
+  label{
+    display:block;
+    font-size:11px;
+    text-transform:uppercase;
+    letter-spacing:.08em;
+    color:var(--text-dim);
+    margin-bottom:6px;
+    font-weight:600;
   }
-  .field.active .field-value::after {
-    content: '|';
-    opacity: 0.6;
-    animation: blink 1s infinite;
-    margin-left: 2px;
-    color: #3b82f6;
+  select, input{
+    width:100%;
+    background:var(--panel-2);
+    border:1px solid var(--line);
+    color:var(--text);
+    padding:11px 12px;
+    border-radius:7px;
+    font-size:15px;
+    font-family:var(--mono);
+    margin-bottom:14px;
+    transition:border-color .15s;
   }
-  @keyframes blink { 50% { opacity: 0; } }
-
-  .result {
-    background: #141414;
-    border-radius: 12px;
-    padding: 16px;
-    text-align: center;
-    margin-bottom: 10px;
-    border: 1px solid #2a2a2a;
+  select:focus, input:focus{
+    outline:none;
+    border-color:var(--amber-dim);
   }
-  .result-label {
-    font-size: 12px;
-    color: #888;
-    margin-bottom: 4px;
-    text-transform: uppercase;
-    letter-spacing: 0.5px;
+  select{
+    appearance:none;
+    background-image:linear-gradient(45deg, transparent 50%, var(--text-dim) 50%), linear-gradient(135deg, var(--text-dim) 50%, transparent 50%);
+    background-position: calc(100% - 20px) calc(1em + 2px), calc(100% - 15px) calc(1em + 2px);
+    background-size: 5px 5px, 5px 5px;
+    background-repeat:no-repeat;
   }
-  .result-value {
-    font-size: 64px;
-    font-weight: 600;
-    line-height: 1;
-    color: #4ade80;
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+  .spec{
+    display:flex;
+    justify-content:space-between;
+    font-family:var(--mono);
+    font-size:12.5px;
+    color:var(--text-dim);
+    padding:5px 0;
+    border-bottom:1px dashed var(--line);
   }
-  .result-hint {
-    font-size: 12px;
-    color: #888;
-    margin-top: 8px;
-    min-height: 16px;
+  .spec:last-child{border-bottom:none;}
+  .spec b{color:var(--text);font-weight:600;}
+  .warn{
+    font-size:12.5px;
+    color:var(--amber);
+    background:rgba(240,168,72,0.08);
+    border:1px solid var(--amber-dim);
+    border-radius:7px;
+    padding:9px 11px;
+    margin-bottom:14px;
+    line-height:1.5;
   }
-
-  .keypad {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 8px;
-    flex: 1;
-    min-height: 0;
+  .result{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding:22px 18px;
+    text-align:center;
   }
-  .key {
-    border-radius: 12px;
-    border: 1px solid #2a2a2a;
-    background: #1a1a1a;
-    color: #f5f5f5;
-    font-size: 28px;
-    font-weight: 500;
-    cursor: pointer;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-variant-numeric: tabular-nums;
-    min-height: 60px;
-    font-family: inherit;
-    transition: background 0.05s ease, transform 0.05s ease;
+  .result .num{
+    font-family:var(--mono);
+    font-size:52px;
+    font-weight:700;
+    line-height:1;
+    color:var(--amber);
+    letter-spacing:-.02em;
   }
-  .key.pressed {
-    background: #2a2a2a;
-    transform: scale(0.96);
+  .result .unit{
+    font-size:13px;
+    color:var(--text-dim);
+    text-transform:uppercase;
+    letter-spacing:.1em;
+    margin-top:6px;
   }
-  .key.action {
-    background: #222;
-    font-size: 22px;
-    color: #ccc;
+  .breakdown{
+    margin-top:18px;
+    padding-top:16px;
+    border-top:1px solid var(--line);
   }
-
-  .toolbar {
-    display: flex;
-    gap: 8px;
-    margin-top: 8px;
+  .bd-row{
+    display:flex;
+    justify-content:space-between;
+    font-family:var(--mono);
+    font-size:13.5px;
+    padding:6px 0;
   }
-  .toolbar button {
-    flex: 1;
-    height: 52px;
-    font-size: 15px;
-    font-weight: 500;
-    border-radius: 12px;
-    border: none;
-    cursor: pointer;
-    color: #f5f5f5;
-    font-family: inherit;
-    transition: transform 0.05s ease;
+  .bd-row .label{color:var(--text-dim);}
+  .bd-row .val{color:var(--text);font-weight:600;}
+  .bd-row .val.over{color:var(--red);}
+  .bd-row .val.exact{color:var(--green);}
+  .footnote{
+    font-size:11px;
+    color:var(--text-dim);
+    text-align:center;
+    margin-top:18px;
+    line-height:1.6;
   }
-  .toolbar button.pressed { transform: scale(0.97); }
-  .btn-next { background: #1d4ed8; }
-  .btn-clear {
-    background: #1a1a1a;
-    border: 1px solid #2a2a2a;
-    color: #ccc;
-  }
+  .footnote a{color:var(--amber);text-decoration:none;}
 </style>
 </head>
 <body>
+<div class="wrap">
+  <div class="ticker" id="tickerLabel">Turnier · Futures Desk</div>
+  <h1>Розмір позиції</h1>
 
-  <div class="risk-row">
-    <span>Risk per trade (tap to edit)</span>
-    <div class="risk-display" id="risk-display">$100</div>
+  <div class="tabs">
+    <button class="tab active" id="tabFutures" type="button">Ф'ючерси</button>
+    <button class="tab" id="tabStocks" type="button">Акції</button>
   </div>
 
-  <div class="fields">
-    <div class="field active" id="f-entry">
-      <div class="field-label">Entry</div>
-      <div class="field-value" id="v-entry"></div>
+  <div class="card" id="instrumentCard">
+    <label for="instrument">Інструмент</label>
+    <select id="instrument"></select>
+
+    <div id="specBox"></div>
+  </div>
+
+  <div class="card">
+    <label for="riskAmt">Фіксований ризик, $</label>
+    <input type="number" id="riskAmt" value="200" min="0" step="1">
+
+    <div class="row2">
+      <div>
+        <label for="entryPrice">Ціна входу</label>
+        <input type="number" id="entryPrice" step="any" placeholder="напр. 5820.25">
+      </div>
+      <div>
+        <label for="stopPrice">Ціна стопу</label>
+        <input type="number" id="stopPrice" step="any" placeholder="напр. 5815.00">
+      </div>
     </div>
-    <div class="field" id="f-stop">
-      <div class="field-label">Stop</div>
-      <div class="field-value" id="v-stop"></div>
-    </div>
+
+    <div id="manualWarn"></div>
   </div>
 
   <div class="result">
-    <div class="result-label">Shares</div>
-    <div class="result-value" id="result">—</div>
-    <div class="result-hint" id="hint"></div>
+    <div class="num" id="contractsOut">—</div>
+    <div class="unit" id="contractsUnit">контрактів</div>
+
+    <div class="breakdown">
+      <div class="bd-row"><span class="label" id="distLabel">Дистанція стопу</span><span class="val" id="stopDist">—</span></div>
+      <div class="bd-row"><span class="label" id="rpcLabel">Ризик на 1 контракт</span><span class="val" id="riskPerContract">—</span></div>
+      <div class="bd-row"><span class="label">Фактичний ризик</span><span class="val" id="actualRisk">—</span></div>
+    </div>
   </div>
 
-  <div class="keypad">
-    <button class="key" data-k="1">1</button>
-    <button class="key" data-k="2">2</button>
-    <button class="key" data-k="3">3</button>
-    <button class="key" data-k="4">4</button>
-    <button class="key" data-k="5">5</button>
-    <button class="key" data-k="6">6</button>
-    <button class="key" data-k="7">7</button>
-    <button class="key" data-k="8">8</button>
-    <button class="key" data-k="9">9</button>
-    <button class="key action" data-k=".">.</button>
-    <button class="key" data-k="0">0</button>
-    <button class="key action" data-k="back">⌫</button>
-  </div>
-
-  <div class="toolbar">
-    <button class="btn-next" id="btn-next">Next field →</button>
-    <button class="btn-clear" id="btn-clear">Clear</button>
-  </div>
+  <div class="footnote" id="footnote">Ліміти позицій турніру тут не враховуються — рахуй їх окремо.</div>
+</div>
 
 <script>
-(function() {
-  var state = {
-    entry: '',
-    stop: '',
-    risk: '100',
-    active: 'entry'
-  };
+// symbol: [display name, tick size, tick value USD]. null tickSize = потребує ручного вводу
+const INSTRUMENTS = {
+  "CME_MINI:MES1!": ["Micro E-mini S&P 500 (MES)", 0.25, 1.25],
+  "CME_MINI:ES1!":  ["E-mini S&P 500 (ES)", 0.25, 12.50],
+  "CME_MINI:NQ1!":  ["E-mini Nasdaq-100 (NQ)", 0.25, 5.00],
+  "CME_MINI:MNQ1!": ["Micro E-mini Nasdaq-100 (MNQ)", 0.25, 0.50],
+  "CBOT_MINI:YM1!": ["E-mini Dow (YM)", 1.0, 5.00],
+  "CBOT_MINI:MYM1!":["Micro E-mini Dow (MYM)", 1.0, 0.50],
+  "CME_MINI:M6E1!": ["Micro EUR/USD (M6E)", 0.0001, 1.25],
+  "COMEX:GC1!":     ["Gold (GC)", 0.10, 10.00],
+  "COMEX_MINI:MGC1!":["Micro Gold (MGC)", 0.10, 1.00],
+  "NYMEX:CL1!":     ["Crude Oil WTI (CL)", 0.01, 10.00],
+  "NYMEX:MCL1!":    ["Micro Crude Oil WTI (MCL)", 0.01, 1.00],
+  "CME:MBT1!":      ["Micro Bitcoin (MBT)", 5.0, 0.50],
+  "CME:MET1!":      ["Micro Ether (MET)", 0.50, 0.05],
+};
 
-  try {
-    var saved = localStorage.getItem('posCalc_risk');
-    if (saved) state.risk = saved;
-  } catch(e) {}
+const sel = document.getElementById('instrument'); // initial static ref, unused as source of truth
+const instrumentCard = document.getElementById('instrumentCard');
+const specBox = document.getElementById('specBox');
+const manualWarn = document.getElementById('manualWarn');
+const riskAmt = document.getElementById('riskAmt');
+const entryPrice = document.getElementById('entryPrice');
+const stopPrice = document.getElementById('stopPrice');
+const contractsOut = document.getElementById('contractsOut');
+const contractsUnit = document.getElementById('contractsUnit');
+const stopDist = document.getElementById('stopDist');
+const riskPerContract = document.getElementById('riskPerContract');
+const actualRisk = document.getElementById('actualRisk');
+const distLabel = document.getElementById('distLabel');
+const rpcLabel = document.getElementById('rpcLabel');
+const tabFutures = document.getElementById('tabFutures');
+const tabStocks = document.getElementById('tabStocks');
+const tickerLabel = document.getElementById('tickerLabel');
+const footnote = document.getElementById('footnote');
 
-  function $(id) { return document.getElementById(id); }
+let mode = 'futures'; // 'futures' | 'stocks'
+let manualTick = 0.25, manualTickValue = 1.25;
+let stockTicker = '';
+let currentInstrument = "CME_MINI:MES1!";
 
-  function render() {
-    $('v-entry').textContent = state.entry;
-    $('v-stop').textContent = state.stop;
-    $('risk-display').textContent = '$' + (state.risk || '0');
-
-    $('f-entry').classList.toggle('active', state.active === 'entry');
-    $('f-stop').classList.toggle('active', state.active === 'stop');
-    $('risk-display').classList.toggle('active', state.active === 'risk');
-
-    calc();
+function renderInstrumentCard(){
+  if(mode === 'futures'){
+    instrumentCard.innerHTML = `
+      <label for="instrument">Інструмент</label>
+      <select id="instrument"></select>
+      <div id="specBox"></div>
+    `;
+    const newSel = document.getElementById('instrument');
+    Object.entries(INSTRUMENTS).forEach(([key, val])=>{
+      const opt = document.createElement('option');
+      opt.value = key;
+      opt.textContent = val[0];
+      newSel.appendChild(opt);
+    });
+    newSel.value = currentInstrument;
+    newSel.addEventListener('change', (e)=>{ currentInstrument = e.target.value; renderSpecFutures(); calc(); });
+    renderSpecFutures();
+  } else {
+    instrumentCard.innerHTML = `
+      <label for="tickerInput">Тікер акції (довідково)</label>
+      <input type="text" id="tickerInput" placeholder="напр. QQQ, NVDA" value="${stockTicker}">
+      <div class="spec"><span>Розрахунок</span><b>$ ризику / (вхід − стоп) на акцію</b></div>
+    `;
+    document.getElementById('tickerInput').addEventListener('input', e=>{ stockTicker = e.target.value; });
   }
+}
 
-  function calc() {
-    var e = parseFloat(state.entry);
-    var s = parseFloat(state.stop);
-    var r = parseFloat(state.risk);
-    var resultEl = $('result');
-    var hintEl = $('hint');
-    if (!e || !s || !r || e === s) {
-      resultEl.textContent = '—';
-      hintEl.textContent = '';
+function renderSpecFutures(){
+  const specBoxEl = document.getElementById('specBox');
+  const manualWarnEl = document.getElementById('manualWarn');
+  const [name, tick, tickVal] = INSTRUMENTS[currentInstrument];
+  if(tick === null){
+    specBoxEl.innerHTML = '';
+    manualWarnEl.innerHTML = `
+      <div class="warn">Для цього інструменту немає стандартної специфікації в моїй базі. Введи крок ціни (тік) і вартість тіка вручну нижче — інакше розрахунок буде некоректний.</div>
+      <div class="row2">
+        <div>
+          <label for="manTick">Крок ціни (тік)</label>
+          <input type="number" id="manTick" step="any" value="${manualTick}">
+        </div>
+        <div>
+          <label for="manTickVal">Вартість тіка, $</label>
+          <input type="number" id="manTickVal" step="any" value="${manualTickValue}">
+        </div>
+      </div>
+    `;
+    document.getElementById('manTick').addEventListener('input', e=>{manualTick=parseFloat(e.target.value)||0; calc();});
+    document.getElementById('manTickVal').addEventListener('input', e=>{manualTickValue=parseFloat(e.target.value)||0; calc();});
+  } else {
+    manualWarnEl.innerHTML = '';
+    specBoxEl.innerHTML = `
+      <div class="spec"><span>Крок ціни (тік)</span><b>${tick}</b></div>
+      <div class="spec"><span>Вартість тіка</span><b>$${tickVal.toFixed(2)}</b></div>
+      <div class="spec"><span>Вартість 1 пункту</span><b>$${(tickVal/tick).toFixed(2)}</b></div>
+    `;
+  }
+}
+
+function calc(){
+  const risk = parseFloat(riskAmt.value) || 0;
+  const entry = parseFloat(entryPrice.value);
+  const stop = parseFloat(stopPrice.value);
+
+  if(mode === 'stocks'){
+    contractsUnit.textContent = 'акцій';
+    distLabel.textContent = 'Дистанція стопу';
+    rpcLabel.textContent = 'Ризик на 1 акцію';
+
+    if(isNaN(entry) || isNaN(stop) || entry === stop){
+      contractsOut.textContent = '—'; stopDist.textContent = '—';
+      riskPerContract.textContent = '—'; actualRisk.textContent = '—';
       return;
     }
-    var diff = Math.abs(e - s);
-    var shares = Math.floor(r / diff);
-    resultEl.textContent = shares.toLocaleString();
-    var dir = e > s ? 'LONG' : 'SHORT';
-    hintEl.textContent = dir + ' · $' + diff.toFixed(2) + '/share · pos $' + Math.round(shares * e).toLocaleString();
+    const distPrice = Math.abs(entry - stop);
+    const rpc = distPrice;
+    const shares = rpc > 0 ? Math.floor(risk / rpc) : 0;
+    const actual = shares * rpc;
+
+    contractsOut.textContent = shares;
+    stopDist.textContent = `$${distPrice.toFixed(2)}`;
+    riskPerContract.textContent = `$${rpc.toFixed(2)}`;
+    actualRisk.textContent = `$${actual.toFixed(2)} з $${risk.toFixed(2)}`;
+    actualRisk.className = actual <= risk ? 'val' : 'val over';
+    return;
   }
 
-  function vibrate(ms) {
-    try { if (navigator.vibrate) navigator.vibrate(ms); } catch(e) {}
+  // futures mode
+  contractsUnit.textContent = 'контрактів';
+  distLabel.textContent = 'Дистанція стопу';
+  rpcLabel.textContent = 'Ризик на 1 контракт';
+
+  const [name, tick, tickVal] = INSTRUMENTS[currentInstrument];
+  const useTick = tick === null ? manualTick : tick;
+  const useTickVal = tick === null ? manualTickValue : tickVal;
+
+  if(!useTick || isNaN(entry) || isNaN(stop) || entry === stop){
+    contractsOut.textContent = '—'; stopDist.textContent = '—';
+    riskPerContract.textContent = '—'; actualRisk.textContent = '—';
+    return;
   }
 
-  function press(k) {
-    var cur = state[state.active];
-    if (k === 'back') {
-      state[state.active] = cur.slice(0, -1);
-    } else if (k === '.') {
-      if (cur.indexOf('.') === -1) state[state.active] = cur === '' ? '0.' : cur + '.';
-    } else {
-      if (cur.length < 10) state[state.active] = cur + k;
-    }
-    if (state.active === 'risk') {
-      try { localStorage.setItem('posCalc_risk', state.risk); } catch(e) {}
-    }
-    vibrate(10);
-    render();
+  const distPrice = Math.abs(entry - stop);
+  const ticks = distPrice / useTick;
+  const rpc = ticks * useTickVal;
+  const contracts = rpc > 0 ? Math.floor(risk / rpc) : 0;
+  const actual = contracts * rpc;
+
+  contractsOut.textContent = contracts;
+  stopDist.textContent = `${distPrice.toFixed(useTick < 0.01 ? 4 : 2)} (${ticks.toFixed(1)} тіків)`;
+  riskPerContract.textContent = `$${rpc.toFixed(2)}`;
+  actualRisk.textContent = `$${actual.toFixed(2)} з $${risk.toFixed(2)}`;
+  actualRisk.className = actual <= risk ? 'val' : 'val over';
+}
+
+function setMode(newMode){
+  mode = newMode;
+  if(mode === 'futures'){
+    tabFutures.classList.add('active');
+    tabStocks.classList.remove('active');
+    tickerLabel.textContent = "Turnier · Futures Desk";
+    footnote.textContent = "Ліміти позицій турніру тут не враховуються — рахуй їх окремо.";
+  } else {
+    tabFutures.classList.remove('active');
+    tabStocks.classList.add('active');
+    tickerLabel.textContent = "Equities Desk";
+    footnote.textContent = "Комісії та прослизання тут не враховані — рахуй їх окремо.";
   }
+  renderInstrumentCard();
+  calc();
+}
 
-  function selectField(f) {
-    state.active = f;
-    vibrate(15);
-    render();
-  }
+tabFutures.addEventListener('click', ()=>setMode('futures'));
+tabStocks.addEventListener('click', ()=>setMode('stocks'));
+[riskAmt, entryPrice, stopPrice].forEach(el=>el.addEventListener('input', calc));
 
-  function nextField() {
-    state.active = state.active === 'entry' ? 'stop' : 'entry';
-    vibrate(15);
-    render();
-  }
-
-  function clearAll() {
-    state.entry = '';
-    state.stop = '';
-    state.active = 'entry';
-    vibrate([20, 30, 20]);
-    render();
-  }
-
-  // iOS-compatible tap binding using touchstart
-  function bindTap(el, handler) {
-    var touched = false;
-    el.addEventListener('touchstart', function(ev) {
-      ev.preventDefault();
-      touched = true;
-      el.classList.add('pressed');
-      handler();
-    }, { passive: false });
-    el.addEventListener('touchend', function() {
-      setTimeout(function() { el.classList.remove('pressed'); }, 80);
-    });
-    el.addEventListener('touchcancel', function() {
-      el.classList.remove('pressed');
-    });
-    el.addEventListener('click', function() {
-      if (touched) { touched = false; return; }
-      handler();
-    });
-  }
-
-  var keys = document.querySelectorAll('.key');
-  for (var i = 0; i < keys.length; i++) {
-    (function(btn) {
-      bindTap(btn, function() { press(btn.getAttribute('data-k')); });
-    })(keys[i]);
-  }
-
-  bindTap($('f-entry'), function() { selectField('entry'); });
-  bindTap($('f-stop'), function() { selectField('stop'); });
-  bindTap($('risk-display'), function() { selectField('risk'); });
-  bindTap($('btn-next'), nextField);
-  bindTap($('btn-clear'), clearAll);
-
-  render();
-})();
+setMode('futures');
 </script>
-
 </body>
 </html>
